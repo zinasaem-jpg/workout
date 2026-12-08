@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>달천 헬스장</title>
-<script>
-/* ▼▼ 여기에 앱스 스크립트 웹 앱 주소(.../exec)를 따옴표 안에 붙여 넣으세요 ▼▼ */
-window.API_URL = 'window.API_URL = 'https://script.google.com/macros/u/1/s/AKfycbwflMl9Uea5Swv1UpEE_9ot4lJXX9Ja5Dd3BFh-VXthF-f1_0un_URFyjMNoCkZcGDz/exec';';
+<!-- ▼▼ 아래 두 줄 사이에 앱스 스크립트 웹 앱 주소(.../exec)를 붙여 넣으세요. 따옴표나 다른 글자가 같이 들어가도 괜찮아요 ▼▼ -->
+<script type="text/plain" id="apiUrl">
+https://script.google.com/macros/s/AKfycbwflMl9Uea5Swv1UpEE_9ot4lJXX9Ja5Dd3BFh-VXthF-f1_0un_URFyjMNoCkZcGDz/exec
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
@@ -486,21 +486,21 @@ renderAll();
 (async()=>{
   db=(()=>{
   /* 구글 앱스 스크립트 저장소 연결: 앱이 쓰던 방식(doc/collection/onSnapshot) 그대로 흉내 냄 */
-  const API=String(window.API_URL||'').trim(),apiOk=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API);
+  const am=String(document.getElementById('apiUrl')?.textContent||'').match(/macros\/(?:u\/\d+\/)?s\/([\w-]{20,})\/exec/),API=am?'https://script.google.com/macros/s/'+am[1]+'/exec':'',apiOk=!!am;
   /* 로그인 정보(쿠키)를 보내지 않고 요청 → 구글 계정이 여러 개여도 동작 */
   const GS=async(fn,...a)=>{if(!apiOk)throw new Error('웹 앱 주소가 설정되지 않았어요');
     const r=fn==='getData'?await fetch(API+'?api=1&t='+Date.now(),{credentials:'omit',cache:'no-store'}):await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})});
-    const j=await r.json();if(!j||!j.ok)throw new Error(j&&j.error||'요청 실패');return j.data};
+    let j;try{j=await r.json()}catch(_){throw new Error('구글 쪽 응답이 이상해요. Code.gs를 v2로 바꾸고 "새 버전"으로 배포했는지 확인해 주세요')}if(!j||!j.ok)throw new Error(j&&j.error||'요청 실패');return j.data};
   let data=null,cKey='',lKey='',busy=false,failed=false,gen=0;const cl=[],ll=[],errs=[];
   const meta={fromCache:false,hasPendingWrites:false};
   const apply=(txt,force)=>{const d=JSON.parse(txt);data=d;const ck=JSON.stringify(d.cfg),lk=JSON.stringify(d.logs);
     if(force||ck!==cKey){cKey=ck;cl.forEach(f=>f({exists:true,data:()=>JSON.parse(ck),metadata:meta}))}
     if(force||lk!==lKey){lKey=lk;const docs=d.logs.map(l=>({id:l.id,data:()=>l}));ll.forEach(f=>f({docs,metadata:meta}))}};
-  const refresh=async()=>{if(busy)return;busy=true;const g=gen;try{const t=await GS('getData');if(g===gen)apply(t);if(failed){failed=false;status('구글 시트에 저장돼요','on')}}catch(e){failed=true;if(!data)errs.forEach(f=>f({code:'unavailable',message:String(e)}));else status('연결이 끊겼어요. 잠시 후 다시 시도해요','err')}finally{busy=false}};
+  const refresh=async()=>{if(busy)return;busy=true;const g=gen;try{const t=await GS('getData');if(g===gen)apply(t);if(failed){failed=false;status('구글 시트에 저장돼요','on')}}catch(e){failed=true;const m=String(e&&e.message||e);if(!data){errs.forEach(f=>f({code:'unavailable',message:m}));status(/Failed to fetch|NetworkError|Load failed/i.test(m)?'구글에 연결하지 못했어요. 배포 액세스가 "모든 사용자"인지 확인해 주세요':m,'err');document.getElementById('list').innerHTML='<div class="empty">기록을 불러오지 못했어요.</div>'}else status('연결이 끊겼어요. 잠시 후 다시 시도해요','err')}finally{busy=false}};
   const write=async(fn,...a)=>{gen++;try{const t=await GS(fn,...a);gen++;apply(t)}catch(e){throw {code:'unavailable',message:String(e&&e.message||e)}}};
   setInterval(()=>{if(!document.hidden)refresh()},20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  if(!apiOk)setTimeout(()=>{status('웹 앱 주소를 index.html 맨 위에 넣어 주세요','err');document.getElementById('list').innerHTML='<div class="empty">index.html 맨 위의 API_URL 자리에 앱스 스크립트 웹 앱 주소(.../exec)를 넣어 주세요.</div>'});else setTimeout(refresh);
+  if(!apiOk)setTimeout(()=>{status('웹 앱 주소를 index.html 맨 위에 넣어 주세요','err');document.getElementById('list').innerHTML='<div class="empty">index.html 맨 위 apiUrl 칸에 앱스 스크립트 웹 앱 주소(.../exec)를 넣어 주세요.</div>'});else setTimeout(refresh);
   const logRef=id=>({set:d=>write('saveLog',id,JSON.stringify(d)),delete:()=>write('deleteLog',id)});
   return{
     doc:p=>p==='config/main'?{onSnapshot:(f,e)=>{cl.push(f);if(e)errs.push(e);return()=>{}},set:d=>write('saveCfg',JSON.stringify(d))}:logRef(p.split('/')[1]),
