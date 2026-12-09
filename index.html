@@ -8,6 +8,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="달천 헬스장">
 <meta property="og:description" content="오늘 한 운동을 체크하고 캐릭터를 키워요">
+<meta property="og:image" content="https://zinasaem-jpg.github.io/workout/icon-512.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b2540">
+<meta name="apple-mobile-web-app-title" content="달천 헬스장">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <!-- ▼▼ 아래 두 줄 사이에 앱스 스크립트 웹 앱 주소(.../exec)를 붙여 넣으세요. 따옴표나 다른 글자가 같이 들어가도 괜찮아요 ▼▼ -->
 <script type="text/plain" id="apiUrl">
 https://script.google.com/macros/s/AKfycbwflMl9Uea5Swv1UpEE_9ot4lJXX9Ja5Dd3BFh-VXthF-f1_0un_URFyjMNoCkZcGDz/exec
@@ -430,7 +438,6 @@ async function save(){
   saving=true;updBar();say('저장 중…');
   try{
     await db.collection('logs').doc(id).set({date:form.date,pid:form.pid,name:p.name,items,at:Date.now()});
-    if(form.id&&form.id!==id)await db.collection('logs').doc(form.id).delete();
     say(`${p.name} · ${md(form.date)} 저장됨`);
     celebrate(p,items,before,Math.max(0,after));
     form={id:null,date:form.date,pid:null,items:{}};
@@ -475,7 +482,7 @@ document.addEventListener('change',e=>{
   if(pr&&t.dataset.pf){const p=person(pr.dataset.p);if(p){p[t.dataset.pf]=t.dataset.pf==='name'?(t.value.trim()||p.name):t.value;saveCfg();renderTop();renderList()}}
   if(er&&t.dataset.ef){const x=cfg.exercises.find(v=>v.id===er.dataset.e);if(x){x[t.dataset.ef]=t.dataset.ef==='name'?(t.value.trim()||x.name):t.value;if(t.dataset.ef==='cat'&&!form.id){delete form.items[x.id]}saveCfg();renderAll()}}
 });
-$('#date').addEventListener('change',e=>{form.date=e.target.value||today();if(form.pid&&!form.id){const same=logs.find(l=>l.id===form.date+'_'+form.pid);if(same)loadInto(same)}renderTop();renderQuest()});
+$('#date').addEventListener('change',e=>{const nd=e.target.value||today();if(form.pid&&form.id&&form.date!==nd){/* 수정 중 날짜를 바꾸면 기록을 옮기지 않고 그 날짜의 기록으로 전환 */const pid=form.pid;form={id:null,date:nd,pid,items:{}};const same=logs.find(l=>l.id===nd+'_'+pid);if(same){loadInto(same);say('이 날 기록을 불러왔어요.')}else{prefill(pid);say(`${md(nd)} 새 기록이에요. 원래 기록은 그대로 있어요.`)}}else{form.date=nd;if(form.pid&&!form.id){const same=logs.find(l=>l.id===nd+'_'+form.pid);if(same)loadInto(same)}}confirmDel=null;renderTop();renderQuest()});
 $('#save').addEventListener('click',save);
 $('#newP').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('[data-act=addP]').click()});
 $('#newE').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('[data-act=addE]').click()});
